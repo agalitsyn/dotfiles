@@ -128,7 +128,7 @@ cwd = "."
 enabled = false
 
 [tui]
-status_line = ["model-with-reasoning", "context-used", "five-hour-limit", "project-name", "git-branch", "thread-id"]
+status_line = ["model-with-reasoning", "context-used", "five-hour-limit", "project-name", "git-branch"]
 status_line_use_colors = true
 screen_reader_detection_done = true
 
@@ -138,3 +138,9 @@ screen_reader_detection_done = true
 [projects."/Users/agalitsyn/.dotfiles"]
 trust_level = "trusted"
 # <<< agterm agent-status <<<
+
+# two-agent-mailbox-chat cookbook recipe: registers this Codex thread so agterm can hand it mail
+[[hooks.SessionStart]]
+[[hooks.SessionStart.hooks]]
+type = "command"
+command = "mailbox-chat.py codex-hook"

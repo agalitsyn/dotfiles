@@ -60,7 +60,7 @@
       "Bash(curl:*)",
       "Bash(hurl:*)",
       "Bash(psql:*)",
-      "Bash(peer-chat.py:*)",
+      "Bash(mailbox-chat.py:*)",
       "Bash(agtermctl:*)",
       "WebFetch(domain:*)",
       "WebSearch",
@@ -149,6 +149,17 @@
             "command": "'/Users/agalitsyn/.config/agterm/agterm-notify.sh' completed --auto-reset"
           }
         ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "mailbox-chat.py claude-hook",
+            "timeout": 2000000,
+            "asyncRewake": true,
+            "rewakeSummary": "chat received"
+          }
+        ]
       }
     ],
     "UserPromptSubmit": [
@@ -161,6 +172,39 @@
           {
             "type": "command",
             "command": "~/bin/context-nudge.sh"
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "mailbox-chat.py claude-hook",
+            "timeout": 2000000,
+            "asyncRewake": true,
+            "rewakeSummary": "chat received"
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/bin/sh -c 'rex __internal session-start --agent claude --feature-session-naming=false 2>/dev/null || true'",
+            "timeout": 5
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "mailbox-chat.py claude-hook",
+            "timeout": 2000000,
+            "asyncRewake": true,
+            "rewakeSummary": "chat received"
           }
         ]
       }

@@ -60,7 +60,8 @@ prefix_rule(pattern=["pnpm"], decision="allow")
 prefix_rule(pattern=["curl"], decision="allow")
 prefix_rule(pattern=["hurl"], decision="allow")
 prefix_rule(pattern=["psql"], decision="allow")
-prefix_rule(pattern=["peer-chat.py"], decision="allow")
+host_executable(name="mailbox-chat.py", paths=["/Users/agalitsyn/bin/mailbox-chat.py"])
+prefix_rule(pattern=["mailbox-chat.py"], decision="allow")
 prefix_rule(pattern=["agtermctl"], decision="allow")
 
 # Additional Codex command retained from the existing rules.

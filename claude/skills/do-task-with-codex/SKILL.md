@@ -1,15 +1,15 @@
 ---
-name: jira-do-task-with-codex
-description: 'Start work on a Jira ticket as a Claude + Codex pair in its own git worktree and a new agterm session: a tab named "<KEY> [<repo>]: <summary>" in the current workspace (one per repository when the ticket spans several, and one per part when a ticket split into layers or steps here is to be done in parallel, each in its own worktree and each told to do only its own part), Codex in the right pane of a vertical split, and Claude in the left pane told to read the ticket, plan the work and do it together with Codex. Every new session opens as a companion of the calling one, which stays open as the main session. When the plan was already made in this session, hands it over instead: the new Claude executes that plan rather than planning again. Use when the user runs /jira-do-task-with-codex <jira-url>, or asks to take a ticket, open a task or start a ticket "with codex" in a new tab, session or worktree ("возьми DL-7288 с codex", "открой задачу в новом табе с codex", "заведи сессию под тикет"), when a ticket planned here has to be implemented in another repository, and when the remaining parts of a ticket planned here are to be handed to parallel sessions ("запусти сессии на оставшиеся слои", "одна сессия — один слой", "раздай слои компаньонам"). Not for planning the ticket in this session, and not for creating or estimating tickets.'
-argument-hint: <jira-url>
+name: do-task-with-codex
+description: 'Start work on a task, usually a Jira ticket, as a Claude + Codex pair in its own git worktree and a new agterm session: a tab named "<KEY> [<repo>]: <summary>" in the current workspace (one per repository when the ticket spans several, and one per part when a ticket split into layers or steps here is to be done in parallel, each in its own worktree and each told to do only its own part), Codex in the right pane of a vertical split, and Claude in the left pane told to read the ticket, plan the work and do it together with Codex. Every new session opens as a companion of the calling one, which stays open as the main session. Before any session opens, takes the ticket: assigns it to me, adds it to the active sprint and moves it to In Progress along the workflow. When the plan was already made in this session, hands it over instead: the new Claude executes that plan rather than planning again. Without a ticket URL, the text the user wrote after the command is the task and goes to the new Claude as its prompt; with no text either, the new Claude starts with no prompt and waits for the user. Use when the user runs /do-task-with-codex [<jira-url>] [task text], or asks to take a ticket, open a task or start a ticket "with codex" in a new tab, session or worktree ("возьми DL-7288 с codex", "открой задачу в новом табе с codex", "заведи сессию под тикет", "открой новую сессию с codex в worktree"), when a ticket planned here has to be implemented in another repository, and when the remaining parts of a ticket planned here are to be handed to parallel sessions ("запусти сессии на оставшиеся слои", "одна сессия — один слой", "раздай слои компаньонам"). Not for planning the ticket in this session, and not for creating or estimating tickets.'
+argument-hint: '[jira-url] [task text]'
 allowed-tools: Bash
 ---
 
-# Do a Jira task with Codex
+# Do a task with Codex
 
 This session only sets the stage and stays open as the main one. The work happens in a new agterm
 session opened as its companion: Claude on the left gets the prompt and runs the task, Codex on the
-right is its peer through the `peer-chat` skill. Several tickets started from here all sit under
+right is its peer through the `mailbox-chat` skill. Several tickets started from here all sit under
 this session in the sidebar.
 Each ticket gets its own git worktree, so several tickets of one repository run side by side
 without touching the main checkout or each other.
@@ -23,7 +23,33 @@ explanation around them follows the user's language.
 
 The argument is the ticket URL, for example `https://gfoundation.atlassian.net/browse/DL-7288`. If
 the user gave only a key like `DL-7288`, build the URL as
-`https://gfoundation.atlassian.net/browse/<KEY>`. No argument at all: ask for the ticket and stop.
+`https://gfoundation.atlassian.net/browse/<KEY>`. The URL is optional: without one, follow
+[Without a ticket](#without-a-ticket) instead of the ticket steps below.
+
+Any other text in the arguments is the user's task, never a remark to this session. Pass it whole
+and verbatim with `--task TEXT`, so the new Claude gets it in its first prompt: without a ticket it
+is the task itself, next to a ticket it is the user's instructions on top of it. Never drop it and
+never tell the user to type it into the new session.
+
+### Without a ticket
+
+No URL and no key: do not ask for a ticket. Open a session whose Claude gets the user's text as its
+task, or, when the arguments hold no text, starts with no prompt and waits for the user there:
+
+```bash
+<skill-base-dir>/scripts/open-task.sh [--task TEXT] [--repo DIR] [--name NAME]
+```
+
+- Skip `take-ticket.sh`: there is no ticket to take.
+- The repository is the one the user named (`--repo`), else the cwd's. When the cwd is not a git
+  repository and the user named none, ask which one under `~/src/work/`.
+- `NAME` is the worktree, the branch and the session name, `[a-z0-9-]`. When the user said what the
+  task is about, pass a short kebab-case slug of it (`fix-login-redirect`); otherwise leave it out and
+  the script names it `task-<MMDD-HHMMSS>`.
+- `--plan` and `--scope` need a ticket and are refused without a URL.
+- The session is named `<NAME> [<repo>]`. Codex starts as usual. With `--task`, Claude gets a prompt
+  with the task verbatim: recap it, plan it and do it with Codex. Without `--task`, Claude gets no
+  prompt, so it neither reads anything nor reaches for `mailbox-chat` until the user writes.
 
 ### Which repository
 
@@ -37,6 +63,33 @@ one or several.
 
 Pass `--repo` rather than `cd` into the repository: a session isolated in a worktree refuses commands
 that run git elsewhere, and the script's own `git -C` is the path that works from there.
+
+### Take the ticket
+
+Once the repositories are settled and before the first `open-task.sh`, take the ticket into work,
+once per ticket however many sessions it gets:
+
+```bash
+<skill-base-dir>/scripts/take-ticket.sh <KEY>
+```
+
+It assigns the ticket to the acli account when someone else or no one has it, and moves it to
+In Progress along the workflow: `Need specification` goes through `To do`, `To do` and `Blocked` go
+straight there. A ticket already In Progress stays; one past it (`In review`, `Ready for test`,
+`Testing`, `Done`) also stays, because the workflow has no way back, and that is a ticket being
+resumed. It prints one line per check:
+
+- `assignee: kept` or `assignee: assigned (was <email>|unassigned)`;
+- `status: kept In Progress`, `status: moved <from> -> In Progress` or `status: left <status>`;
+- `sprint: ok <id> <name>`, `sprint: add <id> <name>` or `sprint: none <reason>`.
+
+acli cannot add a ticket to a sprint, so on `sprint: add` do it with the Atlassian MCP:
+`editJiraIssue` with `cloudId` `gfoundation.atlassian.net`, the key, and
+`fields: {"customfield_10020": <id>}`. Then confirm it with `acli jira workitem view <KEY> --fields
+customfield_10020 --json`. On `sprint: none` add nothing and tell the user why.
+
+Any error from the script or the MCP stops the run before a session opens: show it. The script is
+safe to run again once the cause is fixed.
 
 ### A ticket over several repositories
 
@@ -67,7 +120,7 @@ With `--plan`, the script:
   again.
 
 ```bash
-<skill-base-dir>/scripts/open-task.sh '<jira-url>' [--repo DIR] [--plan FILE] [--scope TEXT] [--name SUFFIX]
+<skill-base-dir>/scripts/open-task.sh '<jira-url>' [--repo DIR] [--plan FILE] [--scope TEXT] [--task TEXT] [--name SUFFIX]
 ```
 
 ### A ticket split into parts in one repository
@@ -105,7 +158,8 @@ opens after that one as a sibling, and the script says so on stderr.
 
 The script:
 
-1. reads the ticket summary with `acli jira workitem view <KEY> --fields summary`;
+1. reads the ticket summary with `acli jira workitem view <KEY> --fields summary` (skipped without a
+   URL);
 2. fetches origin's default branch (`main` or `master`) and creates the worktree
    `<repo>/.claude/worktrees/<KEY>` on a new branch `<KEY>` from `origin/<default>` (both
    `<KEY>-<SUFFIX>` with `--name`), because a task
@@ -121,13 +175,18 @@ The script:
    this one (`session new --parent`); when this session is itself a companion, agterm puts the new
    one under the same parent;
 5. splits it vertically and starts Codex in the worktree in the right pane with
-   `-a never -s workspace-write -c sandbox_workspace_write.network_access=true`: no approval
-   prompts, writes confined to the worktree; network is on because peer-chat reaches agterm
-   through its socket, which the sandbox blocks without it. `.git` stays read-only to Codex, so
-   commits are Claude's. `-c check_for_update_on_startup=false` skips the update check, whose
-   "update available" prompt would otherwise stop Codex before peer-chat reaches it;
-6. once Codex is running, starts `claude --worktree <KEY>` in the left pane with a prompt to read
-   the ticket, plan the work and do it with Codex, or with `--plan` a prompt to execute the plan at
+   `--ask-for-approval never --sandbox danger-full-access`: no approval prompts and no sandbox, so
+   Codex reads and writes anywhere on disk, reaches the network and agterm's socket, and can commit
+   like Claude. `-c check_for_update_on_startup=false` skips the update check, whose
+   "update available" prompt would otherwise stop Codex before the chat reaches it. Codex starts
+   with the prompt `Answer with the single word READY.`, because it takes mailbox mail only after
+   its first prompt registers a conversation, and the `codex` zsh function adds `--no-daemon`, without
+   which mailbox-chat refuses to work;
+6. waits up to 90 s until Codex has answered that prompt and registered for mail
+   (`mailbox-chat.py status` for the new session reports `receiver: codex`), then starts
+   `claude --worktree <KEY>` in the left pane with a prompt to read
+   the ticket, plan the work and do it with Codex (without a URL, `claude --worktree <NAME>` with no
+   prompt), or with `--plan` a prompt to execute the plan at
    `~/.claude/plans/<KEY>-<repo>.md`; Claude opens the worktree the script made instead of creating
    its own. Either prompt limits the session to the ticket's part in its own repository, plus the
    `--scope` text when given. Either prompt first asks for a short recap in the session's language once the ticket (or
@@ -137,8 +196,10 @@ The script:
    and would pass for the repository;
 7. selects the new session and prints its id and the worktree path.
 
-Codex goes first because "Работай вместе с codex" makes the new Claude reach for `peer-chat`
-straight away, and `peer-chat` refuses when the other pane has no Codex in it.
+Codex goes first, and Claude starts only once Codex listens, because "Работай вместе с codex"
+makes the new Claude reach for `mailbox-chat` straight away. A running Codex that has not answered
+its first prompt yet (still starting MCP servers, or stopped at a dialog) is not listening, and
+Claude's first mail would come back with `receiver: none`.
 
 When the worktree or the branch `<KEY>` already exists, the script opens it as it is and says so on
 stderr: that is a ticket being resumed, and its branch keeps whatever work it has. Pass that on to
@@ -147,7 +208,10 @@ the user.
 ## After it runs
 
 Report in one line: the session name, the worktree path, and that Claude and Codex are running in
-it; with `--plan`, the plan's path too. Do not start working on the ticket here, and do not type
+it; with `--plan`, the plan's path too; without a ticket, that Claude there waits for the task. With
+a ticket, add one line on it from `take-ticket.sh`: who it was
+assigned to before, when that changed; the status move, or the status it was left in; the sprint it
+was added to, or why it was not. Do not start working on the ticket here, and do not type
 anything else into the new session's panes.
 
 Never close this session: it is the parent, and closing it closes every companion it started.
@@ -158,15 +222,17 @@ Never close this session: it is the parent, and closing it closes every companio
 - `cannot find agterm's active window` or `no selected session in agterm's active window`: run from
   the quick terminal while no window or session is active. Nothing was created; ask the user to
   select a session in the window the task should open in, then run again.
-- `plan file missing or empty` or `not a directory`: nothing was created. Fix the argument and run
+- `plan file missing or empty`, `--plan and --scope need a Jira URL` or `not a directory`: nothing
+  was created. Fix the argument and run
   again.
 - `not a git repository`, `cannot find origin's main or master branch`, or a failed `git fetch` /
   `git worktree add`: no session was created. Show the error and stop. A worktree add that fails
   because the branch is checked out in another worktree is for the user to sort out; do not remove
   worktrees or branches to get past it.
 - `acli` errors: show the error. An auth failure is fixed by the user with `! acli jira auth login`.
-- `timed out ... codex in the right pane` or `... claude in the left pane`: the session and the
-  worktree exist but an agent did not start. Read the pane with
+- `timed out ... codex in the right pane`, `codex ... did not start listening to mail` or
+  `... claude in the left pane`: the session and the worktree exist but an agent did not start, or
+  Codex never got to its first prompt. Read the pane with
   `agtermctl session text --target <id> --pane right --socket "$AGTERM_SOCKET"` (or `--pane left`)
   and report what is on screen. A trust prompt, an update prompt or a login screen is for the user
   to answer; never answer it for them. Do not rerun the script on top of a half-built session,

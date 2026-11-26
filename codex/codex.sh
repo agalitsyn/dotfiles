@@ -1,5 +1,11 @@
-# two-agent-chat cookbook recipe: Codex strips AGTERM_SESSION_ID from tool subprocesses,
-# so hand it over explicitly for peer-chat.py to find this session.
+# two-agent-mailbox-chat cookbook recipe: Codex must run without the shared background server,
+# or its hooks run with another pane's ids, and mailbox-chat.py needs this pane's AGTERM_* ids
+# in tool subprocesses.
 if [[ -n $AGTERM_SESSION_ID ]]; then
-  function codex() { command codex -c "shell_environment_policy.set.AGTERM_SESSION_ID=\"$AGTERM_SESSION_ID\"" "$@" }
+  function codex() {
+    command codex --no-daemon \
+      -c "shell_environment_policy.set.AGTERM_SESSION_ID=\"$AGTERM_SESSION_ID\"" \
+      -c "shell_environment_policy.set.AGTERM_PANE_ID=\"$AGTERM_PANE_ID\"" \
+      "$@"
+  }
 fi

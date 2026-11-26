@@ -6,7 +6,7 @@
 # AGT_SOCKET.
 #
 # When the session is rooted in a ticket worktree (<repo>/.claude/worktrees/<KEY>, made by the
-# jira-do-task-with-codex skill), the worktree is removed too, but only when nothing would be lost:
+# do-task-with-codex skill), the worktree is removed too, but only when nothing would be lost:
 # no uncommitted or untracked files, and HEAD is on some remote branch. Otherwise the dialog says why
 # it stays. The branch is always kept.
 set -eu

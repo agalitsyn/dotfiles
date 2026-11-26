@@ -1,7 +1,7 @@
 #!/bin/sh
 # "Jira Ticket": show the Jira ticket of the session the chord fired in as a floating web page over
 # it, and hide/show that page on the next presses. The key comes from the session name
-# ("DL-7288 [repo]: summary", as jira-do-task-with-codex names it), else from the git branch of the pane's
+# ("DL-7288 [repo]: summary", as do-task-with-codex names it), else from the git branch of the pane's
 # directory. The page uses the persistent browser store, so the Atlassian login survives closing
 # the overlay and restarting agterm; --browse lets the login redirect leave the ticket's site.
 # Run from keymap.conf, which exports AGT_SESSION_ID, AGT_SESSION_PWD and AGT_SOCKET.

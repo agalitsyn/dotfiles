@@ -1,15 +1,15 @@
 include ../vars.mk
 
-# two-agent-chat cookbook recipe
-PEER_CHAT_REV := master
-PEER_CHAT_URL := https://raw.githubusercontent.com/umputun/agterm/$(PEER_CHAT_REV)/cookbook/two-agent-chat/peer-chat.py
+# two-agent-mailbox-chat cookbook recipe
+MAILBOX_CHAT_REV := master
+MAILBOX_CHAT_URL := https://raw.githubusercontent.com/umputun/agterm/$(MAILBOX_CHAT_REV)/cookbook/two-agent-mailbox-chat/mailbox-chat.py
 
 # named-companion + session-context-nudge cookbook recipes, pinned to the commit they were reviewed at
 COOKBOOK_REV := aa13e2f95f707048b206aaf3823519205927536a
 COOKBOOK_URL := https://raw.githubusercontent.com/umputun/agterm/$(COOKBOOK_REV)/cookbook
 
 .PHONY: configure
-configure: peer-chat companion
+configure: mailbox-chat companion
 	ln -sf $(CURDIR)/agterm.sh $(ZSH_HOOKS_FOLDER)/agterm.zsh
 	mkdir -pv ~/.config/agterm
 	ln -sf $(CURDIR)/keymap.conf ~/.config/agterm/keymap.conf
@@ -19,12 +19,12 @@ configure: peer-chat companion
 	ln -sf $(CURDIR)/jira-ticket.sh ~/.config/agterm/jira-ticket.sh
 	ln -sf $(CURDIR)/claude-artifact.sh ~/.config/agterm/claude-artifact.sh
 
-.PHONY: peer-chat
-peer-chat:
+.PHONY: mailbox-chat
+mailbox-chat:
 	mkdir -pv ~/bin
-	curl -fsSL -o ~/bin/peer-chat.py.tmp $(PEER_CHAT_URL)
-	chmod +x ~/bin/peer-chat.py.tmp
-	mv -f ~/bin/peer-chat.py.tmp ~/bin/peer-chat.py
+	curl -fsSL -o ~/bin/mailbox-chat.py.tmp $(MAILBOX_CHAT_URL)
+	chmod +x ~/bin/mailbox-chat.py.tmp
+	mv -f ~/bin/mailbox-chat.py.tmp ~/bin/mailbox-chat.py
 
 .PHONY: companion
 companion:
