@@ -93,6 +93,8 @@ if [[ -z $default ]]; then
 fi
 [[ -n $default ]] || { echo "cannot find origin's main or master branch" >&2; exit 2; }
 
+# Local checkouts of other repositories lag behind origin; code read from them misleads the plan.
+fresh="Код любого другого репозитория (связанного сервиса, библиотеки, контракта), к которому ты обращаешься по ходу работы, читай только со свежего main: сначала git -C <путь> fetch origin, затем смотри origin/<main|master> через git -C <путь> grep / show / log; если тот checkout чистый и стоит на main, можно git -C <путь> pull --ff-only и читать файлы с диска. Локальный checkout может сильно отставать. Ветку чужого checkout не переключай, не stash и не reset: там может быть работа пользователя. Передай это правило codex."
 if [[ -n $key ]]; then
   summary=$(acli jira workitem view "$key" --fields summary --json | jq -er '.fields.summary')
   # A ticket that spans several repositories gets one session per repository; without this line each
@@ -103,14 +105,14 @@ if [[ -n $key ]]; then
   # What the user sees first in the new session, before planning or the chat with Codex starts.
   recap="дай пользователю короткий recap на языке этой сессии: номер тикета кликабельной markdown-ссылкой [$key]($url) и название «$summary»; репозиторий $repo_name; в двух-трёх предложениях, что мы должны сделать в этой задаче в этом репозитории"
   if [[ -n $plan ]]; then
-    prompt="План по тикету $url уже составлен и согласован с пользователем и Codex: $plan_dst. $part Прочти план, затем $recap. После этого выполняй план вместе с codex. Заново тикет не планируй; открывай его, только если план с ним расходится, и тогда спроси пользователя."
+    prompt="План по тикету $url уже составлен и согласован с пользователем и Codex: $plan_dst. $part $fresh Прочти план, затем $recap. После этого выполняй план вместе с codex. Заново тикет не планируй; открывай его, только если план с ним расходится, и тогда спроси пользователя."
   else
-    prompt="Прочти тикет $url. $part Затем $recap. После этого составь план выполнения своей части задачи. Работай вместе с codex."
+    prompt="Прочти тикет $url. $part $fresh Затем $recap. После этого составь план выполнения своей части задачи. Работай вместе с codex."
   fi
   session_name="$key${suffix:+ $suffix} [$repo_name]: $summary"
 elif [[ -n $task ]]; then
   # No ticket, but the user said what to do: that text is the task.
-  prompt="Задача от пользователя, дословно: «$task». Эта сессия работает в репозитории $repo_name. Сначала дай пользователю короткий recap на языке этой сессии: репозиторий $repo_name и в двух-трёх предложениях, что мы должны сделать. После этого составь план и выполняй задачу. Работай вместе с codex."
+  prompt="Задача от пользователя, дословно: «$task». Эта сессия работает в репозитории $repo_name. $fresh Сначала дай пользователю короткий recap на языке этой сессии: репозиторий $repo_name и в двух-трёх предложениях, что мы должны сделать. После этого составь план и выполняй задачу. Работай вместе с codex."
   session_name="$name [$repo_name]"
 else
   # No ticket and no task: Claude starts with no prompt and waits for the user in the new session.

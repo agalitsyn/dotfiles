@@ -64,6 +64,24 @@ one or several.
 Pass `--repo` rather than `cd` into the repository: a session isolated in a worktree refuses commands
 that run git elsewhere, and the script's own `git -C` is the path that works from there.
 
+### Fresh main in every repository
+
+Local checkouts under `~/src/work/` lag behind origin, often by weeks, and code read from them leads
+to a plan or a contract that no longer matches. So before reading the code of any repository, this
+one or a related one you turn to on the way (another service, a library, a proto contract), work
+from origin's fresh default branch:
+
+- `git -C <repo> fetch origin`, then read `origin/<main|master>`: `git -C <repo> grep <pattern>
+  origin/main`, `git -C <repo> show origin/main:<path>`, `git -C <repo> log origin/main`.
+- When that checkout is clean and on its default branch, `git -C <repo> pull --ff-only` is fine too,
+  and then the files on disk can be read directly.
+- Never switch the branch, stash or reset another checkout to get there: it may hold the user's
+  work.
+
+This applies to this session when it picks repositories or plans a ticket, and to the new sessions:
+`open-task.sh` puts the same rule into the new Claude's prompt and tells it to pass it on to Codex.
+The task's own worktree already starts from a fresh `origin/<default>` (step 2 below).
+
 ### Take the ticket
 
 Once the repositories are settled and before the first `open-task.sh`, take the ticket into work,

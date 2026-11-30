@@ -234,7 +234,8 @@
     "html-plan@claude-community": true,
     "delos@delos": true,
     "lua-lsp@claude-plugins-official": true,
-    "slack@anthropic-plugin-directory": true
+    "slack@anthropic-plugin-directory": true,
+    "delos-go@delos": true
   },
   "extraKnownMarketplaces": {
     "revdiff": {
