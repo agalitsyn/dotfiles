@@ -9,3 +9,6 @@ if [[ -n $AGTERM_SESSION_ID ]]; then
       "$@"
   }
 fi
+
+# Manual twin of the do-task-with-codex launch (scripts/open-task.sh): same flags and READY prompt.
+alias acx="codex --ask-for-approval never --sandbox danger-full-access -c check_for_update_on_startup=false 'Answer with the single word READY.'"

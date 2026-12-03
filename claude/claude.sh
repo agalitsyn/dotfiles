@@ -1,5 +1,5 @@
-alias cc="claude"
-alias ccw="claude --worktree"
+alias acc="claude"
+alias accw="claude --worktree"
 
 # After an interactive session ends, push "claude --resume <id>" into history,
 # so arrow-up brings it back. The id comes from the SessionEnd hook in

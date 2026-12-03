@@ -231,7 +231,6 @@
     "sentry-cli@claude-plugins-official": true,
     "agterm@agterm": true,
     "revmux@revmux": true,
-    "html-plan@claude-community": true,
     "delos@delos": true,
     "lua-lsp@claude-plugins-official": true,
     "slack@anthropic-plugin-directory": true,
@@ -263,13 +262,6 @@
       "source": {
         "source": "github",
         "repo": "umputun/revmux"
-      },
-      "autoUpdate": true
-    },
-    "claude-community": {
-      "source": {
-        "source": "github",
-        "repo": "anthropics/claude-plugins-community"
       },
       "autoUpdate": true
     },
